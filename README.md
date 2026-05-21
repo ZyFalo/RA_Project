@@ -91,4 +91,7 @@ El target compilado es `public/assets/targets/card.mind` (creado a partir de `ca
 
 ## 📝 Créditos del contenido AR
 
-El contenido específico de los experimentos (modelos 3D, imágenes de portfolio, target) proviene del [curso oficial de MindAR](https://github.com/hiukim/mind-ar-js-doc) de Hiukim. Esta entrega adapta y reestructura los assignments oficiales con un diseño y branding propios.
+- **Estructura base de los assignments** y modelos 3D iniciales (gafas, sombreros, aretes, avatar softmind, occluder): [curso oficial de MindAR](https://github.com/hiukim/mind-ar-js-doc) de Hiukim.
+- **Modelo Crown** (Juego 2): [Quaternius](https://quaternius.com/) vía [Poly.pizza](https://poly.pizza/m/i0PZVuVlYv) — licencia **CC0**. Agregado como aporte propio del grupo para cumplir el milestone "add your own" del Ejercicio 2.
+- **Mockups del portafolio** (Juego 1): generados a mano por el grupo (SVG → PNG) con la paleta y tipografía del sistema de diseño.
+- **Diseño, microcopy, landing, overlays e identidad visual**: trabajo propio del grupo.

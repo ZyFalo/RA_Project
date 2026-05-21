@@ -92,9 +92,17 @@ const start = async () => {
   const earringRightAnchor = mindarThree.addAnchor(356);
   earringRightAnchor.group.add(earringRight.scene);
 
-  const buttons = ['#glasses1', '#glasses2', '#hat1', '#hat2', '#earring'];
-  const models = [[glasses.scene], [glasses2.scene], [hat1.scene], [hat2.scene], [earringLeft.scene, earringRight.scene]];
-  const visibles = [true, false, false, true, true];
+  // Crown (modelo CC0 de Quaternius vía Poly.pizza — aporte propio del grupo)
+  const crown = await loadGLTF('../assets/models/crown/scene.glb');
+  crown.scene.position.set(0, 0.85, -0.45);
+  crown.scene.scale.set(0.32, 0.32, 0.32);
+  crown.scene.renderOrder = 1;
+  const crownAnchor = mindarThree.addAnchor(10);
+  crownAnchor.group.add(crown.scene);
+
+  const buttons = ['#glasses1', '#glasses2', '#hat1', '#hat2', '#earring', '#crown'];
+  const models = [[glasses.scene], [glasses2.scene], [hat1.scene], [hat2.scene], [earringLeft.scene, earringRight.scene], [crown.scene]];
+  const visibles = [true, false, false, false, true, true];
 
   const setVisible = (button, models, visible) => {
     if (visible) button.classList.add('selected');

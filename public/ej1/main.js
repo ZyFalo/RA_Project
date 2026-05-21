@@ -1,5 +1,5 @@
 import { CSS3DObject } from '../libs/three.js-r132/examples/jsm/renderers/CSS3DRenderer.js';
-import { loadGLTF, loadTexture, loadTextures, loadVideo } from '../libs/loader.js';
+import { loadGLTF, loadTextures } from '../libs/loader.js';
 const THREE = window.MINDAR.IMAGE.THREE;
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -42,31 +42,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = new THREE.Mesh(planeGeometry, cardMaterial);
 
     const iconGeometry = new THREE.CircleGeometry(0.075, 32);
-    const emailMaterial = new THREE.MeshBasicMaterial({ map: emailTexture });
-    const webMaterial = new THREE.MeshBasicMaterial({ map: webTexture });
-    const profileMaterial = new THREE.MeshBasicMaterial({ map: profileTexture });
-    const locationMaterial = new THREE.MeshBasicMaterial({ map: locationTexture });
-    const leftMaterial = new THREE.MeshBasicMaterial({ map: leftTexture });
-    const rightMaterial = new THREE.MeshBasicMaterial({ map: rightTexture });
-    const emailIcon = new THREE.Mesh(iconGeometry, emailMaterial);
-    const webIcon = new THREE.Mesh(iconGeometry, webMaterial);
-    const profileIcon = new THREE.Mesh(iconGeometry, profileMaterial);
-    const locationIcon = new THREE.Mesh(iconGeometry, locationMaterial);
-    const leftIcon = new THREE.Mesh(iconGeometry, leftMaterial);
-    const rightIcon = new THREE.Mesh(iconGeometry, rightMaterial);
+    const emailIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: emailTexture }));
+    const webIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: webTexture }));
+    const profileIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: profileTexture }));
+    const locationIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: locationTexture }));
+    const leftIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: leftTexture }));
+    const rightIcon = new THREE.Mesh(iconGeometry, new THREE.MeshBasicMaterial({ map: rightTexture }));
 
-    const portfolioItem0Video = await loadVideo('../assets/portfolio/portfolio/paintandquest.mp4');
-    portfolioItem0Video.muted = true;
-    const portfolioItem0VideoTexture = new THREE.VideoTexture(portfolioItem0Video);
-    const portfolioItem0VideoMaterial = new THREE.MeshBasicMaterial({ map: portfolioItem0VideoTexture });
-    const portfolioItem0Material = new THREE.MeshBasicMaterial({ map: portfolioItem0Texture });
-    const portfolioItem1Material = new THREE.MeshBasicMaterial({ map: portfolioItem1Texture });
-    const portfolioItem2Material = new THREE.MeshBasicMaterial({ map: portfolioItem2Texture });
-
-    const portfolioItem0V = new THREE.Mesh(planeGeometry, portfolioItem0VideoMaterial);
-    const portfolioItem0 = new THREE.Mesh(planeGeometry, portfolioItem0Material);
-    const portfolioItem1 = new THREE.Mesh(planeGeometry, portfolioItem1Material);
-    const portfolioItem2 = new THREE.Mesh(planeGeometry, portfolioItem2Material);
+    const portfolioItem0 = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({ map: portfolioItem0Texture }));
+    const portfolioItem1 = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({ map: portfolioItem1Texture }));
+    const portfolioItem2 = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({ map: portfolioItem2Texture }));
 
     profileIcon.position.set(-0.42, -0.5, 0);
     webIcon.position.set(-0.14, -0.5, 0);
@@ -75,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const portfolioGroup = new THREE.Group();
     portfolioGroup.position.set(0, 0.6, -0.01);
-
     portfolioGroup.add(portfolioItem0);
     portfolioGroup.add(leftIcon);
     portfolioGroup.add(rightIcon);
@@ -95,17 +79,59 @@ document.addEventListener('DOMContentLoaded', () => {
     anchor.group.add(locationIcon);
     anchor.group.add(portfolioGroup);
 
+    // Banner del grupo: aparece flotando arriba del target cuando se detecta
+    const bannerElement = document.createElement('div');
+    bannerElement.innerHTML = `
+      <div style="
+        background: linear-gradient(135deg, #FF6B6B 0%, #C8B6FF 100%);
+        padding: 22px 36px;
+        border-radius: 28px;
+        font-family: 'Fraunces', serif;
+        font-style: italic;
+        font-weight: 700;
+        font-size: 64px;
+        line-height: 1.05;
+        color: white;
+        text-align: center;
+        box-shadow: 0 18px 40px -10px rgba(0,0,0,0.35);
+        white-space: nowrap;
+      ">
+        Guía 10 · Equipo
+        <div style="
+          font-family: 'Outfit', sans-serif;
+          font-style: normal;
+          font-size: 22px;
+          font-weight: 500;
+          letter-spacing: 0.04em;
+          margin-top: 8px;
+          opacity: 0.95;
+        ">Mariam · Catalina · William</div>
+      </div>
+    `;
+    const bannerObj = new CSS3DObject(bannerElement);
+    bannerObj.position.set(0, 900, 0);
+    bannerObj.scale.set(2.5, 2.5, 2.5);
+
+    // Textbox que aparece al hacer click en íconos
     const textElement = document.createElement('div');
     const textObj = new CSS3DObject(textElement);
     textObj.position.set(0, -1000, 0);
     textObj.visible = false;
-    textElement.style.background = '#FFFFFF';
-    textElement.style.padding = '30px';
-    textElement.style.fontSize = '60px';
-    textElement.style.borderRadius = '20px';
-    textElement.style.fontFamily = 'Outfit, sans-serif';
+    textElement.style.cssText = `
+      background: white;
+      padding: 28px 36px;
+      border-radius: 20px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 50px;
+      font-weight: 600;
+      color: #1a1a2e;
+      box-shadow: 0 12px 32px -6px rgba(0,0,0,0.3);
+      text-align: center;
+      white-space: nowrap;
+    `;
 
     const cssAnchor = mindarThree.addCSSAnchor(0);
+    cssAnchor.group.add(bannerObj);
     cssAnchor.group.add(textObj);
 
     leftIcon.userData.clickable = true;
@@ -114,8 +140,6 @@ document.addEventListener('DOMContentLoaded', () => {
     webIcon.userData.clickable = true;
     profileIcon.userData.clickable = true;
     locationIcon.userData.clickable = true;
-    portfolioItem0.userData.clickable = true;
-    portfolioItem0V.userData.clickable = true;
 
     const portfolioItems = [portfolioItem0, portfolioItem1, portfolioItem2];
     let currentPortfolio = 0;
@@ -128,55 +152,35 @@ document.addEventListener('DOMContentLoaded', () => {
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(scene.children, true);
 
-      if (intersects.length > 0) {
-        let o = intersects[0].object;
-        while (o.parent && !o.userData.clickable) {
-          o = o.parent;
-        }
-        if (o.userData.clickable) {
-          if (o === leftIcon || o === rightIcon) {
-            if (o === leftIcon) {
-              currentPortfolio = (currentPortfolio - 1 + portfolioItems.length) % portfolioItems.length;
-            } else {
-              currentPortfolio = (currentPortfolio + 1) % portfolioItems.length;
-            }
-            portfolioItem0Video.pause();
-            for (let i = 0; i < portfolioItems.length; i++) {
-              portfolioGroup.remove(portfolioItems[i]);
-            }
-            portfolioGroup.add(portfolioItems[currentPortfolio]);
-          } else if (o === portfolioItem0) {
-            portfolioGroup.remove(portfolioItem0);
-            portfolioGroup.add(portfolioItem0V);
-            portfolioItems[0] = portfolioItem0V;
-            portfolioItem0Video.play();
-          } else if (o === portfolioItem0V) {
-            if (portfolioItem0Video.paused) {
-              portfolioItem0Video.play();
-            } else {
-              portfolioItem0Video.pause();
-            }
-          } else if (o === webIcon) {
-            textObj.visible = true;
-            textElement.innerHTML = 'mindar.team';
-          } else if (o === emailIcon) {
-            textObj.visible = true;
-            textElement.innerHTML = 'hola@equipo.dev';
-          } else if (o === profileIcon) {
-            textObj.visible = true;
-            textElement.innerHTML = 'Equipo Guía 10';
-          } else if (o === locationIcon) {
-            textObj.visible = true;
-            textElement.innerHTML = 'Colombia';
-          }
-        }
+      if (intersects.length === 0) return;
+
+      let o = intersects[0].object;
+      while (o.parent && !o.userData.clickable) o = o.parent;
+      if (!o.userData.clickable) return;
+
+      if (o === leftIcon || o === rightIcon) {
+        currentPortfolio = o === leftIcon
+          ? (currentPortfolio - 1 + portfolioItems.length) % portfolioItems.length
+          : (currentPortfolio + 1) % portfolioItems.length;
+        for (let i = 0; i < portfolioItems.length; i++) portfolioGroup.remove(portfolioItems[i]);
+        portfolioGroup.add(portfolioItems[currentPortfolio]);
+      } else if (o === webIcon) {
+        textObj.visible = true;
+        textElement.innerHTML = '🌐 github.com/ZyFalo/RA_Project';
+      } else if (o === emailIcon) {
+        textObj.visible = true;
+        textElement.innerHTML = '✉️ equipo.guia10@correo.edu';
+      } else if (o === profileIcon) {
+        textObj.visible = true;
+        textElement.innerHTML = '✨ Mariam · Catalina · William';
+      } else if (o === locationIcon) {
+        textObj.visible = true;
+        textElement.innerHTML = '📍 Colombia · 2026';
       }
     });
 
     const clock = new THREE.Clock();
     await mindarThree.start();
-
-    // Notificar al overlay que el AR está corriendo
     document.dispatchEvent(new CustomEvent('ar-ready'));
 
     renderer.setAnimationLoop(() => {
@@ -186,6 +190,10 @@ document.addEventListener('DOMContentLoaded', () => {
         icon.scale.set(iconScale, iconScale, iconScale);
       });
 
+      // Banner bouncy
+      const bannerY = 900 + Math.sin(elapsed * 2) * 30;
+      bannerObj.position.set(0, bannerY, 0);
+
       const avatarZ = Math.min(0.3, -0.3 + elapsed * 0.5);
       avatar.scene.position.set(0, -0.25, avatarZ);
 
@@ -194,6 +202,5 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
-  // Esperar a que el usuario cierre el overlay para iniciar
   document.addEventListener('ar-start', start, { once: true });
 });
