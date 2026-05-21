@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía 10 · Experimentos de Realidad Aumentada</title>
+  <meta name="description" content="Dos juegos de Realidad Aumentada construidos con MindAR y Three.js. Portafolio AR y Face Filters interactivos." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,700;1,9..144,900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    body {
+      background: var(--color-bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      cursor: default;
+    }
+
+    /* === Blobs decorativos de fondo === */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .blob-1 { width: 520px; height: 520px; background: var(--color-blush); top: -160px; right: -120px; opacity: 0.7; animation: float-1 22s ease-in-out infinite alternate; }
+    .blob-2 { width: 460px; height: 460px; background: #b8e6dc; bottom: -120px; left: -80px; opacity: 0.6; animation: float-2 28s ease-in-out infinite alternate; }
+    .blob-3 { width: 380px; height: 380px; background: var(--color-lavender); top: 40%; left: 45%; opacity: 0.35; animation: float-3 26s ease-in-out infinite alternate; }
+    @keyframes float-1 {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-60px, 80px) scale(1.15); }
+      100% { transform: translate(40px, -40px) scale(0.95); }
+    }
+    @keyframes float-2 {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(80px, -60px) scale(1.1); }
+      100% { transform: translate(-40px, 30px) scale(0.9); }
+    }
+    @keyframes float-3 {
+      0% { transform: translate(0,0) scale(1) rotate(0deg); }
+      50% { transform: translate(-80px, 40px) scale(1.05) rotate(120deg); }
+      100% { transform: translate(60px, -50px) scale(0.95) rotate(240deg); }
+    }
+
+    /* Noise overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E");
+      opacity: 0.06;
+      mix-blend-mode: multiply;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 36px 28px 80px;
+    }
+
+    /* === HEADER === */
+    header.hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 64px;
+      animation: fade-down 0.8s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes fade-down {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--font-display);
+      font-weight: 900; font-size: 22px;
+      letter-spacing: -0.02em; color: var(--color-ink);
+    }
+    .brand-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-coral), var(--color-sun));
+      box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.12);
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.12); }
+      50% { box-shadow: 0 0 0 10px rgba(255, 107, 107, 0.04); }
+    }
+    nav.meta {
+      font-family: var(--font-body);
+      font-size: 13px; font-weight: 500; color: var(--color-ink-soft);
+      letter-spacing: 0.05em;
+    }
+    nav.meta b { color: var(--color-ink); font-weight: 600; }
+
+    /* === HERO === */
+    section.hero-content {
+      margin-bottom: 80px;
+      animation: rise-in 1s cubic-bezier(.16,1,.3,1) 0.15s both;
+    }
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--font-body);
+      font-size: 12px; font-weight: 600;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--color-ink-soft);
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(26,26,46,0.08);
+      border-radius: 999px;
+      margin-bottom: 24px;
+      backdrop-filter: blur(8px);
+    }
+    .eyebrow::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--color-coral); display: inline-block;
+      box-shadow: 0 0 0 4px rgba(255,107,107,0.15);
+    }
+
+    h1.title {
+      font-family: var(--font-display);
+      font-size: clamp(48px, 9vw, 124px);
+      font-weight: 900;
+      line-height: 0.88;
+      letter-spacing: -0.04em;
+      color: var(--color-ink);
+      margin: 0 0 28px;
+      max-width: 14ch;
+    }
+    h1.title em {
+      font-style: italic;
+      font-weight: 700;
+      color: var(--color-coral);
+      font-variation-settings: "opsz" 144;
+    }
+    h1.title .squiggle {
+      display: inline-block;
+      position: relative;
+    }
+    h1.title .squiggle::after {
+      content: '';
+      position: absolute;
+      bottom: -8px; left: 0; right: 0;
+      height: 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12'%3E%3Cpath d='M0 6 Q 25 -2 50 6 T 100 6' stroke='%234ECDC4' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 60px 12px;
+    }
+
+    p.subtitle {
+      font-family: var(--font-body);
+      font-size: clamp(17px, 1.6vw, 21px);
+      line-height: 1.5;
+      color: var(--color-ink-soft);
+      max-width: 56ch;
+      margin: 0;
+    }
+
+    /* === CARDS GRID === */
+    .games {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 28px;
+      margin-bottom: 80px;
+    }
+
+    .game-card {
+      position: relative;
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 36px 32px 32px;
+      overflow: hidden;
+      transition: transform 0.4s cubic-bezier(.2,.8,.2,1), box-shadow 0.4s;
+      cursor: pointer;
+      animation: card-in 0.8s cubic-bezier(.16,1,.3,1) both;
+      box-shadow: 0 10px 40px -16px rgba(40,30,60,0.12);
+      border: 1px solid rgba(26,26,46,0.04);
+    }
+    .game-card:nth-child(1) { animation-delay: 0.3s; }
+    .game-card:nth-child(2) { animation-delay: 0.45s; }
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .game-card:hover {
+      transform: translateY(-8px) rotate(-0.5deg);
+      box-shadow: var(--shadow-pop);
+    }
+    .game-card:nth-child(2):hover {
+      transform: translateY(-8px) rotate(0.5deg);
+    }
+
+    /* Decoración orgánica de cada card */
+    .game-card::before {
+      content: '';
+      position: absolute;
+      width: 280px; height: 280px;
+      border-radius: 50%;
+      filter: blur(50px);
+      opacity: 0.55;
+      top: -100px; right: -100px;
+      transition: transform 0.6s ease;
+      z-index: 0;
+    }
+    .game-card:nth-child(1)::before { background: var(--color-coral); }
+    .game-card:nth-child(2)::before { background: var(--color-lavender); }
+    .game-card:hover::before { transform: scale(1.4) translate(-20px, 30px); }
+
+    .game-card > * { position: relative; z-index: 1; }
+
+    .card-num {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 700;
+      font-size: 96px;
+      line-height: 0.85;
+      color: var(--color-ink);
+      opacity: 0.08;
+      position: absolute;
+      top: 24px; right: 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card-tag {
+      font-family: var(--font-body);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--color-ink-soft);
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px;
+      background: rgba(26,26,46,0.04);
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .game-card:nth-child(1) .card-tag { background: rgba(255,107,107,0.1); color: var(--color-coral); }
+    .game-card:nth-child(2) .card-tag { background: rgba(124,92,255,0.1); color: #7c5cff; }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(32px, 4vw, 42px);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--color-ink);
+      margin: 0 0 14px;
+    }
+    .card-title em {
+      font-style: italic;
+      color: var(--color-coral);
+    }
+    .game-card:nth-child(2) .card-title em { color: #7c5cff; }
+
+    .card-desc {
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--color-ink-soft);
+      margin: 0 0 24px;
+    }
+
+    .card-howto {
+      background: rgba(255,250,245,0.6);
+      border: 1px solid rgba(26,26,46,0.06);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 24px;
+    }
+    .game-card:nth-child(2) .card-howto {
+      background: rgba(248,245,255,0.6);
+    }
+    .card-howto-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--color-ink-soft);
+      margin: 0 0 10px;
+    }
+    .card-howto ol {
+      margin: 0; padding-left: 18px;
+      font-size: 13.5px; line-height: 1.55;
+      color: var(--color-ink);
+    }
+    .card-howto li { margin-bottom: 4px; }
+    .card-howto li::marker { color: var(--color-coral); font-weight: 700; }
+    .game-card:nth-child(2) .card-howto li::marker { color: #7c5cff; }
+
+    .card-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, var(--color-coral) 0%, var(--color-coral-soft) 100%);
+      padding: 14px 24px;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: all 0.25s cubic-bezier(.2,.8,.2,1);
+      box-shadow: 0 10px 24px -8px rgba(255,107,107,0.5);
+    }
+    .game-card:nth-child(2) .card-cta {
+      background: linear-gradient(135deg, #7c5cff 0%, #a78bfa 100%);
+      box-shadow: 0 10px 24px -8px rgba(124,92,255,0.5);
+    }
+    .card-cta:hover {
+      transform: translateX(4px);
+      box-shadow: 0 14px 30px -8px rgba(255,107,107,0.65);
+    }
+    .game-card:nth-child(2) .card-cta:hover {
+      box-shadow: 0 14px 30px -8px rgba(124,92,255,0.65);
+    }
+    .card-cta-arrow { transition: transform 0.25s; }
+    .card-cta:hover .card-cta-arrow { transform: translateX(4px); }
+
+    /* === REQUISITOS === */
+    .requirements {
+      background: rgba(255,255,255,0.55);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(26,26,46,0.06);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      margin-bottom: 80px;
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+      align-items: center;
+      animation: card-in 0.8s cubic-bezier(.16,1,.3,1) 0.6s both;
+    }
+    .req-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--color-ink);
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .req-list {
+      display: flex; gap: 18px 28px; flex-wrap: wrap;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--color-ink-soft);
+      margin: 0; padding: 0; list-style: none;
+    }
+    .req-list li {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .req-list li::before {
+      content: '✓'; color: var(--color-mint-deep);
+      font-weight: 700; font-size: 16px;
+    }
+
+    /* === CRÉDITOS / FOOTER === */
+    footer.credits {
+      border-top: 1px solid rgba(26,26,46,0.08);
+      padding-top: 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 24px;
+      animation: card-in 0.8s cubic-bezier(.16,1,.3,1) 0.75s both;
+    }
+    .credits-block .credits-label {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-ink-soft);
+      margin: 0 0 14px;
+    }
+    .credits-names {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--color-ink);
+      margin: 0;
+    }
+    .credits-names .ampersand {
+      color: var(--color-coral);
+      font-weight: 400;
+      margin: 0 8px;
+    }
+    .credits-meta {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      color: var(--color-ink-soft);
+      text-align: right;
+      line-height: 1.6;
+    }
+    .credits-meta b { color: var(--color-ink); font-weight: 600; }
+
+    @media (max-width: 700px) {
+      main { padding: 28px 20px 60px; }
+      header.hero { margin-bottom: 40px; }
+      section.hero-content { margin-bottom: 56px; }
+      .games { grid-template-columns: 1fr; gap: 20px; }
+      .game-card { padding: 28px 24px; }
+      .requirements { padding: 22px; flex-direction: column; align-items: flex-start; }
+      footer.credits { flex-direction: column; align-items: flex-start; }
+      .credits-meta { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <main>
+    <header class="hero">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Guía·10</span>
+      </div>
+      <nav class="meta">Práctica de laboratorio · <b>Realidad Aumentada</b></nav>
+    </header>
+
+    <section class="hero-content">
+      <span class="eyebrow">Dos experimentos · MindAR + Three.js</span>
+      <h1 class="title">Realidad <em>aumentada</em>, jugada en el <span class="squiggle">navegador</span>.</h1>
+      <p class="subtitle">Sin instalar nada, sin descargar apps. Solo activa tu cámara y experimenta dos juegos diseñados para curiosear: un mini portafolio interactivo y un filtro facial en vivo.</p>
+    </section>
+
+    <section class="games">
+
+      <article class="game-card" onclick="window.location.href='./ej1/'">
+        <span class="card-num">01</span>
+        <span class="card-tag">● Portafolio AR</span>
+        <h2 class="card-title">Escanea una tarjeta. Mira <em>qué aparece</em>.</h2>
+        <p class="card-desc">Apunta tu cámara a una imagen-objetivo y verás flotar un avatar 3D, íconos clickables y una galería interactiva. Una tarjeta de presentación que cobra vida.</p>
+
+        <div class="card-howto">
+          <p class="card-howto-title">Cómo se juega</p>
+          <ol>
+            <li>Permite el acceso a tu cámara.</li>
+            <li>Abre la imagen target (te la mostramos al entrar).</li>
+            <li>Apunta la cámara y toca los íconos que aparezcan.</li>
+          </ol>
+        </div>
+
+        <a href="./ej1/" class="card-cta">
+          <span>Empezar juego 01</span>
+          <span class="card-cta-arrow">→</span>
+        </a>
+      </article>
+
+      <article class="game-card" onclick="window.location.href='./ej2/'">
+        <span class="card-num">02</span>
+        <span class="card-tag">● Face Filters</span>
+        <h2 class="card-title">Tu cara, pero con <em>gafas, sombreros y aretes</em>.</h2>
+        <p class="card-desc">Posiciónate frente a la cámara y prueba accesorios 3D en tiempo real. Activa o desactiva cada uno, toma una foto del resultado y compártelo.</p>
+
+        <div class="card-howto">
+          <p class="card-howto-title">Cómo se juega</p>
+          <ol>
+            <li>Permite el acceso a tu cámara.</li>
+            <li>Mira al frente con buena luz.</li>
+            <li>Toca los íconos para alternar accesorios y el botón redondo para capturar.</li>
+          </ol>
+        </div>
+
+        <a href="./ej2/" class="card-cta">
+          <span>Empezar juego 02</span>
+          <span class="card-cta-arrow">→</span>
+        </a>
+      </article>
+
+    </section>
+
+    <section class="requirements">
+      <h3 class="req-title">Requisitos para jugar</h3>
+      <ul class="req-list">
+        <li>Navegador moderno (Chrome, Safari, Edge)</li>
+        <li>Permiso de cámara</li>
+        <li>Buena iluminación</li>
+        <li>Conexión segura HTTPS</li>
+      </ul>
+    </section>
+
+    <footer class="credits">
+      <div class="credits-block">
+        <p class="credits-label">Construido por</p>
+        <p class="credits-names">Mariam Gutiérrez<span class="ampersand">·</span>Catalina Quijano<span class="ampersand">·</span>William Peña</p>
+      </div>
+      <div class="credits-meta">
+        Realidad Aumentada · Práctica 10<br/>
+        <b>MindAR</b> + <b>Three.js</b> · <span style="opacity:0.6;">© 2026</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // Pequeño easter egg: el squiggle se mueve con el mouse
+    const squiggle = document.querySelector('.squiggle');
+    if (squiggle) {
+      document.addEventListener('mousemove', (e) => {
+        const x = (e.clientX / window.innerWidth - 0.5) * 6;
+        const y = (e.clientY / window.innerHeight - 0.5) * 6;
+        squiggle.style.transform = `translate(${x}px, ${y}px)`;
+        squiggle.style.transition = 'transform 0.4s ease-out';
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Juego 2 · Face Filters AR — Guía 10</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared.css" />
+  <script src="../libs/mindar/mindar-face-three.prod.js"></script>
+  <script src="./main.js" type="module"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #0d0c10; font-family: 'Outfit', sans-serif; }
+    #ar-container { position: fixed; inset: 0; z-index: 0; }
+
+    /* Overlay de instrucciones */
+    #overlay {
+      position: fixed; inset: 0; z-index: 100;
+      display: grid; place-items: center;
+      background: radial-gradient(ellipse at top right, #c8b6ff 0%, #faf6f2 40%, #ffd6cf 100%);
+      overflow: hidden;
+      transition: opacity 0.6s cubic-bezier(.5,0,.2,1), visibility 0.6s;
+    }
+    #overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #overlay::before, #overlay::after {
+      content: ''; position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.6; pointer-events: none;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    #overlay::before { width: 460px; height: 460px; background: #c8b6ff; top: -120px; left: -100px; }
+    #overlay::after { width: 380px; height: 380px; background: #ffd93d; bottom: -100px; right: -80px; animation-delay: -6s; }
+    @keyframes drift {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-40px, 30px) scale(1.1); }
+      100% { transform: translate(30px, -40px) scale(0.95); }
+    }
+
+    .panel {
+      position: relative; z-index: 2;
+      max-width: 560px; width: calc(100% - 48px);
+      background: rgba(255,255,255,0.72); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 32px;
+      padding: 40px 36px 32px;
+      box-shadow: 0 30px 80px -20px rgba(40,30,60,0.25), 0 0 0 1px rgba(255,255,255,0.6) inset;
+      animation: rise 0.7s cubic-bezier(.16,1,.3,1);
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .eyebrow {
+      font-family: 'Outfit'; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+      color: #7c5cff; margin: 0 0 12px;
+    }
+    h1 {
+      font-family: 'Fraunces', serif; font-style: italic; font-weight: 700; font-size: clamp(36px, 6vw, 52px);
+      line-height: 0.95; margin: 0 0 8px; color: #1a1a2e; letter-spacing: -0.02em;
+    }
+    .lede { font-size: 16px; line-height: 1.55; color: #4a4860; margin: 0 0 24px; }
+    .steps { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 12px; }
+    .steps li {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 14px 16px; background: rgba(255,255,255,0.6); border-radius: 18px;
+      border: 1px solid rgba(124,92,255,0.15);
+    }
+    .num {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c5cff, #c8b6ff);
+      color: white; font-weight: 700; font-size: 14px; display: grid; place-items: center;
+      box-shadow: 0 4px 12px -2px rgba(124,92,255,0.5);
+    }
+    .step-text { font-size: 15px; line-height: 1.45; color: #2a2840; }
+    .step-text strong { color: #1a1a2e; font-weight: 600; }
+
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Outfit'; font-size: 15px; font-weight: 600;
+      border: none; border-radius: 999px; padding: 14px 28px; cursor: pointer;
+      transition: all 0.25s cubic-bezier(.2,.8,.2,1);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c5cff 0%, #a78bfa 100%);
+      color: white; flex: 1; min-width: 180px;
+      box-shadow: 0 10px 25px -8px rgba(124,92,255,0.55);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -8px rgba(124,92,255,0.7); }
+    .btn-secondary { background: rgba(26,26,46,0.05); color: #1a1a2e; border: 1px solid rgba(26,26,46,0.15); }
+    .btn-secondary:hover { background: rgba(26,26,46,0.1); }
+
+    /* AR HUD (durante experiencia) */
+    #ar-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent);
+      pointer-events: none;
+    }
+    #ar-header > * { pointer-events: auto; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.88); backdrop-filter: blur(8px);
+      border: none; border-radius: 999px; padding: 10px 18px 10px 14px;
+      font-family: 'Outfit'; font-size: 14px; font-weight: 600; color: #1a1a2e;
+      text-decoration: none; box-shadow: 0 4px 16px -4px rgba(0,0,0,0.2);
+    }
+    .badge {
+      background: rgba(255,255,255,0.88); backdrop-filter: blur(8px);
+      padding: 8px 14px; border-radius: 999px;
+      font-family: 'Outfit'; font-size: 12px; font-weight: 600; color: #4a4860;
+      letter-spacing: 0.05em;
+    }
+    #credits {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 50;
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(8px);
+      padding: 8px 16px; border-radius: 999px;
+      font-family: 'Outfit'; font-size: 11px; color: #4a4860;
+    }
+    #credits b { color: #1a1a2e; font-weight: 600; }
+
+    /* Estilos del UI original del face tracking */
+    #selections {
+      position: fixed; left: 50%; top: 80px; z-index: 5;
+      width: auto; transform: translateX(-50%);
+      display: flex; gap: 10px;
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+      padding: 10px; border-radius: 999px;
+      box-shadow: 0 8px 24px -8px rgba(0,0,0,0.25);
+    }
+    #selections img {
+      border: solid 3px transparent;
+      width: 48px; height: 48px; object-fit: cover; cursor: pointer; opacity: 0.55;
+      border-radius: 50%; transition: all 0.2s;
+      background: #f5f0e8;
+    }
+    #selections img:hover { opacity: 0.85; transform: scale(1.05); }
+    #selections img.selected { border-color: #7c5cff; opacity: 1; transform: scale(1.08); }
+
+    #capture {
+      position: fixed; bottom: 3vh; left: 50%;
+      height: 72px; width: 72px;
+      border: solid 4px white;
+      background: linear-gradient(135deg, #7c5cff, #ff6b6b);
+      border-radius: 50%; transform: translateX(-50%); z-index: 10;
+      box-shadow: 0 8px 24px -4px rgba(0,0,0,0.4);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    #capture:hover { transform: translateX(-50%) scale(1.05); }
+    #capture:active { transform: translateX(-50%) scale(0.95); }
+
+    #preview {
+      position: fixed; z-index: 60; inset: 5%;
+      background: white; border-radius: var(--radius-lg, 32px);
+      padding: 16px; visibility: hidden;
+      box-shadow: 0 40px 100px -20px rgba(0,0,0,0.5);
+    }
+    #preview-image { width: 100%; height: calc(100% - 70px); object-fit: contain; border-radius: 20px; }
+    #preview-close {
+      position: absolute; right: -12px; top: -12px;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #1a1a2e; color: white;
+      display: grid; place-items: center; cursor: pointer; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    #preview-share {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #7c5cff, #ff6b6b); color: white;
+      padding: 14px 36px; border-radius: 999px; border: none;
+      font-family: 'Outfit'; font-weight: 600; font-size: 15px; cursor: pointer;
+      box-shadow: 0 10px 24px -6px rgba(124,92,255,0.5);
+    }
+
+    @media (max-width: 480px) {
+      .panel { padding: 32px 24px 28px; border-radius: 28px; }
+      .cta-row { flex-direction: column; }
+      .btn-primary { width: 100%; }
+      #selections img { width: 42px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ar-container"></div>
+
+  <div id="overlay">
+    <div class="panel">
+      <p class="eyebrow">Juego 02 · Face Filters AR</p>
+      <h1>Pruébate filtros en vivo.</h1>
+      <p class="lede">Acércate a la cámara y tu cara se llenará de gafas, sombreros y aretes 3D. Toca los íconos para activar/desactivar cada uno y toma una foto del resultado.</p>
+
+      <ol class="steps">
+        <li>
+          <span class="num">1</span>
+          <span class="step-text">Cuando aparezca el aviso, <strong>permite el acceso a la cámara</strong> del navegador.</span>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <span class="step-text">Posiciónate frente a la cámara, con buena luz y la cara centrada.</span>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <span class="step-text">Usa los <strong>íconos circulares arriba</strong> para alternar accesorios y el <strong>botón redondo abajo</strong> para tomar foto.</span>
+        </li>
+      </ol>
+
+      <div class="cta-row">
+        <button class="btn btn-primary" id="start-btn">Activar cámara ✨</button>
+        <a href="../" class="btn btn-secondary">← Menú</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="ar-header" style="display:none;">
+    <a href="../" class="back-btn">← Volver</a>
+    <span class="badge">JUEGO 02 · FACE FILTERS</span>
+  </div>
+
+  <div id="selections" style="display:none;">
+    <img id="hat1" src="../assets/models/hat1/thumbnail.png" alt="Hat 1" />
+    <img id="hat2" src="../assets/models/hat2/thumbnail.png" alt="Hat 2" />
+    <img id="glasses1" src="../assets/models/glasses1/thumbnail.png" alt="Glasses 1" />
+    <img id="glasses2" src="../assets/models/glasses2/thumbnail.png" alt="Glasses 2" />
+    <img id="earring" src="../assets/models/earring/thumbnail.png" alt="Earring" />
+  </div>
+
+  <button id="capture" style="display:none;"></button>
+
+  <div id="preview">
+    <div id="preview-close">×</div>
+    <img id="preview-image" alt="preview" />
+    <button id="preview-share">Compartir</button>
+  </div>
+
+  <div id="credits" style="display:none;">Por <b>Mariam Gutiérrez · Catalina Quijano · William Peña</b></div>
+
+  <script>
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start-btn');
+    const header = document.getElementById('ar-header');
+    const selections = document.getElementById('selections');
+    const capture = document.getElementById('capture');
+    const credits = document.getElementById('credits');
+
+    startBtn.addEventListener('click', () => {
+      overlay.classList.add('hidden');
+      header.style.display = 'flex';
+      selections.style.display = 'flex';
+      capture.style.display = 'block';
+      credits.style.display = 'block';
+      document.dispatchEvent(new CustomEvent('ar-start'));
+    });
+  </script>
+</body>
+</html>

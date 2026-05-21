@@ -1,0 +1,26 @@
+/* Design system compartido — Playful Orgánico */
+:root {
+  --color-bg: #faf6f2;
+  --color-bg-warm: #fff5ef;
+  --color-bg-cool: #ecf6f3;
+  --color-ink: #1a1a2e;
+  --color-ink-soft: #4a4860;
+  --color-coral: #ff6b6b;
+  --color-coral-soft: #ff8c8c;
+  --color-mint: #4ecdc4;
+  --color-mint-deep: #2ba89b;
+  --color-sun: #ffd93d;
+  --color-lavender: #c8b6ff;
+  --color-blush: #ffd6cf;
+  --shadow-soft: 0 10px 40px -10px rgba(40, 30, 60, 0.18);
+  --shadow-pop: 0 20px 50px -12px rgba(40, 30, 60, 0.28);
+  --radius-lg: 32px;
+  --radius-md: 20px;
+  --radius-sm: 12px;
+  --font-display: 'Fraunces', 'Times New Roman', serif;
+  --font-body: 'Outfit', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--font-body); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
